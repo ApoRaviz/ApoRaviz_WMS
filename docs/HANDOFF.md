@@ -1,3 +1,33 @@
+# รับช่วง WMS · ระบบสิทธิ์และการเลือกโครงการ
+
+ฐาน main `5876c5e` ตรวจ 28 ธันวาคม 2026 เริ่มจาก [ภาพรวมและคำสั่ง](../README.md) กับ [ข้อตกลงสถาปัตยกรรม](../AGENTS.md) สถานะด้านล่างใช้กับฐานนี้เท่านั้น ข้อความพักงานเดือนกันยายนเก็บเป็นประวัติการตัดสินใจ
+
+## สิ่งที่มีจริงใน Module 1
+
+Angular ใช้ [routes](../frontend/src/app/app.routes.ts) และ guards คุมการนำทาง NestJS ใช้ prefix `/api` และตรวจสิทธิ์ที่ Server ทุกครั้ง ส่วนการอ่านเขียน PostgreSQL ผ่าน [db.ts](../backend/src/db.ts) ดู [schema เริ่มต้น](../backend/migrations/001_module1.sql) ควบคู่กับ [AccessService](../backend/src/main.ts)
+
+| เหตุการณ์ | สัญญา API ภายใต้ /api | กฎและหลักฐาน |
+|---|---|---|
+| เข้าระบบและโหลดหน้าใหม่ | POST auth/login, GET auth/me | [Auth](../backend/src/auth/auth.controller.ts) ส่งต่อการตรวจตัวตน ตาราง sessions เก็บ token_hash, user_id และเวลาหมดอายุ ห้ามบันทึก token ลงรายงาน |
+| เปลี่ยนรหัสหรือออกระบบ | POST auth/password, POST auth/logout | การเปลี่ยนรหัสล้าง session ของผู้ใช้ใน transaction ส่วน logout ลบตาม hash ของ session นั้น ตรวจกรณี session เดิมถูกใช้ซ้ำ |
+| เลือกโครงการ | GET projects/:id/workspace | [Projects](../backend/src/projects/projects.controller.ts) ตรวจโครงการและ workspace.view ก่อนแสดงข้อมูล การมองเห็นเมนูไม่ยืนยันสิทธิ์ |
+| ดูแลบัญชี | GET/POST admin/users, PATCH admin/users/:id, POST admin/users/:id/reset-password | [Admin](../backend/src/admin/admin.controller.ts) ตรวจสิทธิ์ผู้ดูแลและบัญชีเป้าหมาย ตรวจทั้งกรณีข้อมูลซ้ำและถูกปฏิเสธ |
+| กำหนดสิทธิ์ | GET admin/projects, GET admin/roles | membership ใช้คีย์ร่วม user_id และ project_id จึงมีบทบาทเดียวต่อคู่นี้ role_permissions ระบุสิทธิ์ของบทบาท ตรวจชื่อผู้ใช้ซ้ำแบบไม่แยกตัวพิมพ์ตามดัชนี lower(username) |
+
+## ตรวจปัญหาและตัดสินใจงานถัดไป
+
+1. ถ้าเข้าโครงการไม่ได้ ให้แยก session หมดอายุ ผู้ใช้ต้องเปลี่ยนรหัส และขาดสิทธิ์ของโครงการ ตรวจ auth/me ก่อนเรียก workspace ทดสอบข้ามโครงการด้วยบัญชีจำลองตาม [แผนทดสอบ](MODULE1-TEST.md)
+2. หากแก้สิทธิ์แล้ว session เดิมยังใช้ได้ ให้ตาม transaction ใน patchUser และ reset ตรวจผลหลัง commit และกรณี rollback ก่อนสรุปสาเหตุ อย่าอ้างผล UI อย่างเดียว
+3. main ยังรวมหลายหน้าที่ใน AccessService ควรแยก HTTP, use case และ SQL ตาม [แผนแยกชั้น](superpowers/plans/2026-09-14-backend-layers.md) ตรวจ branch ที่กำลังทำก่อนเริ่มซ้ำ งาน refactor/internal-bigint-ids แยกจากฐานนี้ ห้ามใช้รูปแบบ ID จาก branch นั้นเป็นสัญญาของ main
+4. วางแผนตรวจ backend integration, frontend และ E2E บนข้อมูลจำลองตาม README ก่อนขยายโมดูล รอเจ้าของตรวจรับการเข้าถึงและการจัดการบัญชี แยก [ผลทบทวนต้นแบบ](PROTOTYPE-REVIEW.md) ออกจากฟังก์ชันจริง ยังไม่ถือว่าระบบรับเข้า จัดเก็บ หยิบ และจ่ายพร้อมใช้
+
+รอบนี้ตรวจเส้นทางและหลักฐานในโค้ด ไม่มีผลทดสอบระบบจริงใหม่ หากเปลี่ยน API ให้ตรวจทั้ง caller, การอนุญาต, transaction และผลที่ผู้ใช้เห็น แล้วแก้ตารางกับชุดทดสอบพร้อมกัน
+
+---
+
+## ประวัติการรับช่วงเดิม
+
+
 # บันทึกพักงาน — 2026-09-14
 
 ผู้ใช้สั่งพักเพราะ token ใกล้หมด ห้ามทำต่อจนกว่าผู้ใช้จะให้เริ่มใหม่

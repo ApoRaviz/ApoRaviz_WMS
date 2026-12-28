@@ -40,3 +40,9 @@ Read `docs/HANDOFF.md` before resuming work. Respect the owner's current pause; 
 - Check authorization, transaction/locking behavior, session revocation and error handling when those paths change.
 - Tests passing alone does not establish architectural quality. Resolve material structural violations within the changed scope before calling work complete; report remaining limitations honestly.
 - Deliver changes with their purpose, verification evidence and any relevant migration/operational notes. Continue module-by-module, with owner testing before the next module.
+
+## การรับช่วงงาน
+
+เริ่มจาก [คู่มือรับช่วง](docs/HANDOFF.md) แล้วอ่านเอกสารต้นทางตามหัวข้อ ตรวจ branch, HEAD และงานค้างก่อนใช้ข้อสรุปเดิม ทุกครั้งที่ได้ความรู้ใหม่ระหว่างทำงาน รวมถึงการวิเคราะห์ที่ไม่ได้แก้โค้ด ให้ตรวจข้อมูลซ้ำและปรับเอกสารของหัวข้อนั้นทันที ระบุวันที่ ฐานโค้ด หลักฐาน ผลกระทบ สิ่งที่ยังไม่ยืนยัน และวิธีตรวจต่อ หากเป็นข้อสันนิษฐานให้ระบุชัดเจน อัปเดตคู่มือรับช่วงเมื่อจุดเริ่มงานเปลี่ยน ห้ามใส่ข้อมูลลับ ข้อมูลลูกค้า หรือ log ดิบ และตรวจลิงก์ก่อนจบงาน
+
+งานทั่วไปใช้ main ใน checkout เดิมเมื่อไม่มีงานอื่นปะปน งานใหญ่ที่ต้องแยกการทดลองจึงพิจารณา branch หรือ worktree ตามขอบเขตที่ตกลง ตรวจผลของ CI และการเผยแพร่ก่อนส่งงานเสมอ

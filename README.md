@@ -67,3 +67,7 @@ npx ui-ux-pro-max-cli init --ai codex
 ```
 
 `.agents/` เป็นเครื่องมือ local ไม่ commit รวมกับ source แอป
+
+## รับช่วงงาน
+
+อ่าน [คู่มือรับช่วง](docs/HANDOFF.md) เพื่อตรวจฐานโค้ดและสิ่งที่ต้องทดสอบก่อนทำต่อ
