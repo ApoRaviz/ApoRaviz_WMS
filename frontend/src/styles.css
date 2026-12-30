@@ -7,6 +7,7 @@
 @import '@fontsource/manrope/latin-700.css';
 @import '@fontsource/manrope/latin-800.css';
 @import 'tailwindcss';
+@import './app/features/project-setup/setup.css';
 
 @theme {
   --font-sans: 'Noto Sans Thai', sans-serif;
@@ -39,7 +40,7 @@
     cursor: pointer;
   }
   button:disabled {
-    cursor: wait;
+    cursor: not-allowed;
     opacity: 0.65;
   }
   :focus-visible {

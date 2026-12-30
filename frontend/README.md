@@ -1,59 +1,25 @@
-# Frontend
+# ApoRaviz WMS · Angular
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
+[สถานะโครงการ](../docs/HANDOFF.md) · [โครงสร้าง Frontend](../docs/ARCHITECTURE.md#frontend) · [วิธีทดสอบระบบเดิม](../docs/MODULE1-TEST.md)
 
-## Development server
+เปิด `http://localhost:4200/login` เพื่อให้ตรงกับ `APP_ORIGIN` ของระบบเดิม [proxy.conf.json](proxy.conf.json) ส่ง `/api` ไปที่ NestJS บน `127.0.0.1:3000` ตามเดิม [ชุดทดสอบ 0.2](../docs/qa/0.2-authentication-password.md) ตรวจ Login และเปลี่ยนรหัสกับ .NET แยกพอร์ตโดยไม่เปลี่ยน proxy นี้
 
-To start a local development server, run:
+## พัฒนาและทดสอบ
 
-```bash
-ng serve
+จากราก repository บน Windows ใช้ Node 24.21.0 ตาม [README](../README.md) เลือกคำสั่งให้ตรงกับงาน
+
+```powershell
+.\wms.cmd ci
+.\wms.cmd run test:ci
+.\wms.cmd run build
+node scripts/check-layers.mjs --frontend
+.\wms.cmd
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+เมื่อติดตั้ง Node ในระบบแล้ว ใช้ `npm ci`, `npm run test:ci`, `npm run build` หรือ `npm start` ใน `frontend/` ได้ การเปิด Angular อย่างเดียวใช้ตรวจหน้าจอได้ ส่วนการเข้าระบบต้องมี API เดิมบนฐานที่ตรวจสอบแล้ว
 
-## Code scaffolding
+## ทดสอบผ่าน Edge ด้วย Playwright
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+[ตัวรันทดสอบ](../scripts/run-e2e.mjs) อ่าน `.env` ที่รากโครงการ ใช้ `TEST_DATABASE_URL` และอาจใช้ `DATABASE_URL` แทนเมื่อค่าว่าง ตรวจให้ชี้ฐานทดสอบที่แยกได้จริงก่อนเสมอ สคริปต์สร้างและลบ schema `test_browser_*` ของรอบนั้น
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+เตรียม dependencies ทั้งสองฝั่งและ build NestJS ด้วย `.\backend.cmd run build` เปิด Angular ที่ 4200 ติดตั้ง Microsoft Edge ไว้ และตรวจว่าพอร์ต 3000 ว่าง จึงรัน `.\e2e.cmd` จากรากโครงการในอีก Terminal ตัวรันจะเปิด API ทดสอบและปิดเองเมื่อจบ หากพอร์ตถูกใช้งาน ให้เลื่อนการทดสอบหรือจัดสภาพแวดล้อมแยก ห้ามหยุดบริการของผู้ใช้เอง

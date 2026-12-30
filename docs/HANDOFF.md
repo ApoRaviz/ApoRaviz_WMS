@@ -1,99 +1,52 @@
-# รับช่วง WMS · ระบบสิทธิ์และการเลือกโครงการ
+# ApoRaviz WMS · 0.2 Authentication & Password รอตรวจรับ
 
-ฐาน main `5876c5e` ตรวจ 28 ธันวาคม 2026 เริ่มจาก [ภาพรวมและคำสั่ง](../README.md) กับ [ข้อตกลงสถาปัตยกรรม](../AGENTS.md) สถานะด้านล่างใช้กับฐานนี้เท่านั้น ข้อความพักงานเดือนกันยายนเก็บเป็นประวัติการตัดสินใจ
+**0.1 ASP.NET Core Foundation ผ่านการตรวจรับทางเทคนิคแล้วเมื่อ 29 ธันวาคม 2026** เจ้าของเปิด [Readiness](http://127.0.0.1:5081/api/health/ready) เห็น `{"status":"ok"}` และยืนยันตรวจรับแล้ว
 
-## สิ่งที่มีจริงใน Module 1
+**บทเรียน 0.1 อ่านได้ตามสะดวก** เปิด [สารบัญบทเรียน WorkDocs และตัวอย่างจริงจาก WMS](learning/0.1-foundation/README.md) ข้ามคำถามเดิมในห้องเรียนได้เลย ทุกโมดูลให้เจ้าของถามเองเมื่อสงสัย งดถามทบทวนและงดขอคำยืนยันความเข้าใจ
 
-Angular ใช้ [routes](../frontend/src/app/app.routes.ts) และ guards คุมการนำทาง NestJS ใช้ prefix `/api` และตรวจสิทธิ์ที่ Server ทุกครั้ง ส่วนการอ่านเขียน PostgreSQL ผ่าน [db.ts](../backend/src/db.ts) ดู [schema เริ่มต้น](../backend/migrations/001_module1.sql) ควบคู่กับ [AccessService](../backend/src/main.ts)
+**0.2 Authentication & Password · 29 ธันวาคม 2026** เจ้าของสั่งเริ่มแล้ว พัฒนาและทดสอบแล้ว [วิธีตรวจรับด้วยบัญชีจำลอง](qa/0.2-authentication-password.md) · [บทเรียนและตำแหน่งโค้ด](learning/0.2-authentication-password/README.md) รอเจ้าของทดสอบและตรวจรับทางเทคนิค ยังไม่เริ่ม 0.3
 
-| เหตุการณ์ | สัญญา API ภายใต้ /api | กฎและหลักฐาน |
-|---|---|---|
-| เข้าระบบและโหลดหน้าใหม่ | POST auth/login, GET auth/me | [Auth](../backend/src/auth/auth.controller.ts) ส่งต่อการตรวจตัวตน ตาราง sessions เก็บ token_hash, user_id และเวลาหมดอายุ ห้ามบันทึก token ลงรายงาน |
-| เปลี่ยนรหัสหรือออกระบบ | POST auth/password, POST auth/logout | การเปลี่ยนรหัสล้าง session ของผู้ใช้ใน transaction ส่วน logout ลบตาม hash ของ session นั้น ตรวจกรณี session เดิมถูกใช้ซ้ำ |
-| เลือกโครงการ | GET projects/:id/workspace | [Projects](../backend/src/projects/projects.controller.ts) ตรวจโครงการและ workspace.view ก่อนแสดงข้อมูล การมองเห็นเมนูไม่ยืนยันสิทธิ์ |
-| ดูแลบัญชี | GET/POST admin/users, PATCH admin/users/:id, POST admin/users/:id/reset-password | [Admin](../backend/src/admin/admin.controller.ts) ตรวจสิทธิ์ผู้ดูแลและบัญชีเป้าหมาย ตรวจทั้งกรณีข้อมูลซ้ำและถูกปฏิเสธ |
-| กำหนดสิทธิ์ | GET admin/projects, GET admin/roles | membership ใช้คีย์ร่วม user_id และ project_id จึงมีบทบาทเดียวต่อคู่นี้ role_permissions ระบุสิทธิ์ของบทบาท ตรวจชื่อผู้ใช้ซ้ำแบบไม่แยกตัวพิมพ์ตามดัชนี lower(username) |
+อ่าน [AGENTS.md](../AGENTS.md) และตรวจ `git status -sb` ก่อนแก้ไข ใช้ `main` เป็นจุดรับช่วงหลังรวมงาน 0.1 และ 0.2 จาก `refactor/internal-bigint-ids` ที่พัฒนาต่อจาก `dade7f7` การรวมโค้ดไม่เปลี่ยนสถานะตรวจรับของเจ้าของ
 
-## ตรวจปัญหาและตัดสินใจงานถัดไป
+## ตรวจงานก่อนรวมสาขา · 30 ธันวาคม 2026
 
-1. ถ้าเข้าโครงการไม่ได้ ให้แยก session หมดอายุ ผู้ใช้ต้องเปลี่ยนรหัส และขาดสิทธิ์ของโครงการ ตรวจ auth/me ก่อนเรียก workspace ทดสอบข้ามโครงการด้วยบัญชีจำลองตาม [แผนทดสอบ](MODULE1-TEST.md)
-2. หากแก้สิทธิ์แล้ว session เดิมยังใช้ได้ ให้ตาม transaction ใน patchUser และ reset ตรวจผลหลัง commit และกรณี rollback ก่อนสรุปสาเหตุ อย่าอ้างผล UI อย่างเดียว
-3. main ยังรวมหลายหน้าที่ใน AccessService ควรแยก HTTP, use case และ SQL ตาม [แผนแยกชั้น](superpowers/plans/2026-09-14-backend-layers.md) ตรวจ branch ที่กำลังทำก่อนเริ่มซ้ำ งาน refactor/internal-bigint-ids แยกจากฐานนี้ ห้ามใช้รูปแบบ ID จาก branch นั้นเป็นสัญญาของ main
-4. วางแผนตรวจ backend integration, frontend และ E2E บนข้อมูลจำลองตาม README ก่อนขยายโมดูล รอเจ้าของตรวจรับการเข้าถึงและการจัดการบัญชี แยก [ผลทบทวนต้นแบบ](PROTOTYPE-REVIEW.md) ออกจากฟังก์ชันจริง ยังไม่ถือว่าระบบรับเข้า จัดเก็บ หยิบ และจ่ายพร้อมใช้
+- บันทึกเดิมบน `main` ที่ `3c5badd` อธิบาย Module 1 ก่อนแยกชั้นและเปลี่ยนคีย์ภายใน เปิดย้อนหลังด้วย `git show 3c5badd:docs/HANDOFF.md` สำหรับโค้ดปัจจุบันให้ดู [สถาปัตยกรรม](ARCHITECTURE.md) และ [สัญญา API](qa/0.1-api-contracts.md)
+- สร้าง Angular, NestJS และ .NET Release ในเครื่องผ่าน ตรวจสัญญาเดิม 24 จุด ทดสอบ Angular 26 ข้อและ .NET ที่ไม่ใช้ PostgreSQL 20 ข้อผ่าน ตรวจรูปแบบ .NET ผ่าน
+- รอบนี้ Docker หยุดอยู่ จึงยังไม่ได้ทวนการทดสอบที่ใช้ฐานข้อมูลหรือการเชื่อมต่อครบระบบ ดูผลรอบก่อนและเงื่อนไขตรวจรับใน [คู่มือ 0.2](qa/0.2-authentication-password.md) ตรวจสิทธิ์และสถานะบริการจริงก่อนทดสอบซ้ำ
 
-รอบนี้ตรวจเส้นทางและหลักฐานในโค้ด ไม่มีผลทดสอบระบบจริงใหม่ หากเปลี่ยน API ให้ตรวจทั้ง caller, การอนุญาต, transaction และผลที่ผู้ใช้เห็น แล้วแก้ตารางกับชุดทดสอบพร้อมกัน
+## วิธีทำงานข้ามแชท
 
----
+- ใช้ **1 โมดูล · 1 แชทพัฒนา · 1 รอบตรวจรับทางเทคนิค** ใช้ห้องเดิมเมื่อมีอยู่แล้ว คุยเรื่องข้ามโมดูลในแชทภาพรวม WMS คงห้องเรียน 0.1 และ 0.2 เป็นประวัติ งดสร้างห้องเรียนเพิ่ม
+- ให้ AI ที่รับงานทำตาม [กฎร่วม](../AGENTS.md#กฎร่วมของ-aporaviz) ก่อนปิดงาน ส่งลิงก์ตรงหัวข้อ WorkDocs ที่เกี่ยวข้องหรือเหตุผลที่ไม่ได้แก้ในแชทพัฒนา เก็บหลักฐานเฉพาะ WMS ตาม [ข้อกำหนดส่งมอบโมดูล](../AGENTS.md#owner-learning-and-knowledge-transfer-for-every-module) บันทึกผลการตรวจความรู้ ผลตรวจรับ และขั้นถัดไปที่นี่เมื่อจุดรับช่วงเปลี่ยน ส่งสรุปเข้าห้องภาพรวมเมื่อได้รับมอบหมาย รอเจ้าของตรวจรับและสั่งเริ่มก่อนพัฒนาโมดูลถัดไป
+- ใช้ แผนระยะ 1 และ แผนย้าย Backend ส่วนที่ 4 ฉบับเดิม คง Mockup 1.1 ที่ยืนยันทั้ง 13 ข้อไว้ตรวจหลังย้าย Backend
+- ถ้าพบสกิลภายนอกที่ช่วยงาน ให้ส่งลิงก์และเหตุผลให้เจ้าของอ่านก่อน รอคำสั่งติดตั้งโดยตรง
 
-## ประวัติการรับช่วงเดิม
+## ผลงานและหลักฐาน 0.1
 
+- แชทพัฒนา **ApoRaviz WMS · 0.1 — ASP.NET Core Foundation** ผ่านการตรวจรับแล้ว
+- แชทเรียนรู้ **ApoRaviz WMS · เรียนรู้ 0.1 — Docker และไฟล์ที่เพิ่ม** เริ่มที่ [บทเรียน 0.1](learning/0.1-foundation/README.md) และ [คู่มือ Docker และไฟล์ที่เพิ่ม](0.1-docker-guide.md) เทียบสอง volume ในเครื่อง ที่มาของไฟล์ และเส้นทางจาก C# ถึง PostgreSQL
 
-# บันทึกพักงาน — 2026-09-14
+| ส่วน | สถานะที่ยืนยันแล้ว |
+| --- | --- |
+| [โครงสร้างระบบ](ARCHITECTURE.md) | Git เดียว Angular ที่ 4200 ยังเรียก NestJS ที่ 3000 ส่วน ASP.NET Core 10 ที่ 5081 ใช้ Npgsql และ Dapper กับ PostgreSQL 18 แยกที่ 55433 คง NestJS ไว้เทียบจนผ่าน 0.7 และเจ้าของตรวจรับ |
+| [API เดิม 24 จุด](qa/0.1-api-contracts.md) | ตรวจ method, path, สถานะสำเร็จ และ guard จากโค้ดครบแล้ว ย้ายเฉพาะ `GET /api/health` เพิ่ม `/live` และ `/ready` ใต้เส้นทางนี้ วางการจำกัดคำขอ ตรวจ header และ Origin สำหรับคำขอเขียน บันทึก JSON และทดสอบ OpenTelemetry |
+| [ผลทดสอบก่อนรีสตาร์ต Docker](qa/0.1-foundation.md) | xUnit 14, NestJS 33 และ Edge 11 ผ่าน โดย Edge ใช้ Angular กับ NestJS ทดสอบฐานหยุดและเปิดกลับ ซ้อมกู้คืนข้อมูลจำลอง 002 → 003 และเก็บเวลาอ้างอิง NestJS 150 คำขอหลังแก้การเรียงประวัติ Project Setup เมื่อ ID ข้ามจาก 9 เป็น 10 |
 
-ผู้ใช้สั่งพักเพราะ token ใกล้หมด ห้ามทำต่อจนกว่าผู้ใช้จะให้เริ่มใหม่
+## ผลตรวจซ้ำและการส่งมอบ 0.1
 
-**กฎเหล็กของผู้ใช้:** ทั้ง Backend และ Frontend ต้องมีโครงสร้างที่ดี แยกหน้าที่ตาม best practices และรองรับการพัฒนาต่อ อ่าน [AGENTS.md](../AGENTS.md) ซึ่งบันทึกข้อกำหนดประจำโปรเจกต์ก่อนลงมือ ต้องตรวจสถาปัตยกรรมควบคู่กับ tests; MVP ลดขอบเขตฟีเจอร์ ไม่ลดคุณภาพโครงสร้าง
+- หลังเจ้าของแจ้งว่าปิด VPN แล้ว Docker Desktop และ WSL 2 ตอบตามปกติ ใช้ container และ volume เดิมของ `apo-wms-foundation` กับฐาน `apo_foundation_test` ยังสรุปไม่ได้ว่า VPN ทำให้เกิด `DockerDesktop/Wsl/CommandTimedOut` รอบก่อน
+- [ผลตรวจซ้ำ](qa/0.1-foundation.md#retest-01) ผ่าน xUnit 14, NestJS 33, Angular 26 และ Edge 11 รวมทั้งซ้อมฐานหยุดและฟื้นโดย API ไม่รีสตาร์ต หลังจบการทดสอบเปิดชุดทดสอบเดิมไว้ให้เจ้าของตรวจรับแล้ว
+- ฐาน WMS เดิม `apo-wms` ที่ 5433 ยังหยุดอยู่ การตรวจผ่านสำเนาแบบอ่านอย่างเดียวครั้งก่อนพบ 001–002 และ ID แบบ text ยังไม่ได้รัน 003 กับต้นทาง ห้ามเปิด NestJS รุ่นปัจจุบันกับฐานนี้โดยไม่ได้ตรวจ [คู่มือสำรอง กู้คืน และย้ายข้อมูล](qa/2026-10-03-internal-bigint-ids.md) เก็บผู้เขียนข้อมูลเพียงระบบเดียวต่อชุดข้อมูล
 
-## งานล่าสุดและสถานะ
+## แชท 0.2 · Authentication & Password
 
-ผู้ใช้ไม่พอใจโครงสร้าง Backend ที่รวม logic ไว้มากเกินไป ต้องการแนวปฏิบัติที่เหมาะกับการพัฒนาต่อ
-ตรวจพบว่า Controller เป็นตัวส่งต่อไปยัง AccessService ก้อนใหญ่ใน backend/src/main.ts ซึ่งรวม HTTP decorators, Request/Response, validation, business logic และ SQL ไว้ด้วยกัน
+- แชทพัฒนา **ApoRaviz WMS · 0.2 — Authentication & Password** รอเจ้าของตรวจรับทางเทคนิค
+- แชทเรียนรู้ **ApoRaviz WMS · เรียนรู้ 0.2 — เข้าสู่ระบบและเปลี่ยนรหัสผ่าน** เปิด [ตัวอย่าง WMS](learning/0.2-authentication-password/README.md) และ [บทเรียน WorkDocs](../../ApoRaviz_Workspace_Docs/aspnet-core/authentication-and-passwords.md) อ่านตามสะดวก
+- ย้ายเฉพาะ `POST /api/auth/login` และ `POST /api/auth/password` ใน [Auth](../backend-dotnet/src/Wms.Api/Auth/) ใช้ Identity Core กับ Npgsql/Dapper ตรวจและเขียน scrypt แบบที่ NestJS อ่านได้ คง [สัญญา API](qa/0.1-api-contracts.md) และ Angular 4200 → NestJS 3000 ไว้ ไม่เปลี่ยน proxy
+- [ผลทดสอบ](qa/0.2-authentication-password.md) .NET 34/34, NestJS 33/33, Angular 26/26, Edge เดิม 11/11 และ Edge ผ่าน .NET อีกหนึ่งเส้นทางโดยใช้โค้ด NestJS อ่าน `me` ตรวจคำขอพร้อมกัน รีเซ็ตหรือปิดบัญชีระหว่างรอล็อก ย้อนธุรกรรม และการออก cookie หลัง commit แม้โหลด Project ไม่ได้
+- สร้าง image API 0.2 แล้วเปิดชุดทดสอบเดิมที่ 5081 และ 55433 ไว้ ซ้อมฐานหยุดและฟื้นพร้อมตรวจ Auth ผ่านอีกครั้ง ตัวตรวจรับใช้ `auth_preview` เก็บเฉพาะตารางกับ Project ตัวอย่าง ลบบัญชีและ Session จำลองแล้ว ห้ามชี้ NestJS ไปที่ 5433 หรือเปิดผู้เขียนสองระบบบนข้อมูลเดียวกัน
+- ความเสี่ยงที่ต้องติดตามคือโควตาแยกต่อ instance การทดสอบภาระงานจริงและการย้อนกลับทั้งชุดใน 0.7 ยังไม่เปลี่ยนรูปแบบรหัสผ่าน รอเจ้าของตรวจรับ 0.2 และสั่งเริ่มก่อนขึ้น 0.3 ซึ่งดูแล `me`, Logout และอุปกรณ์ ส่วน API ผู้ดูแลรีเซ็ตรหัสอยู่ 0.4
 
-ยังไม่ได้แก้โค้ด refactor ทำแล้วเฉพาะ:
+จุดเริ่มอ่านโค้ดเดิม · [Auth](../backend/src/auth/auth.service.ts) · [การตรวจรหัสผ่าน](../backend/src/security.ts) · [การออก cookie เมื่อโหลด Project ล้มเหลว](../backend/test/auth-response.test.ts) · [Session ฝั่ง Angular](../frontend/src/app/core/auth/session.service.ts)
 
-- สร้าง branch `refactor/backend-layers` จาก main commit `3fe06be`
-- เขียนแผน [Backend layer separation](superpowers/plans/2026-09-14-backend-layers.md)
-- รัน baseline Backend integration tests: 11/11 ผ่าน
-- ยังไม่ dispatch agent สำหรับ refactor; ผู้ใช้อนุญาตให้ commit/push กฎ แผน และบันทึกพักงานขึ้น GitHub แล้ว โดยยังไม่ให้เริ่มแก้โค้ดต่อ
-
-## ทำต่อเมื่อผู้ใช้อนุญาต
-
-**ขอบเขตเพิ่มเติมจากผู้ใช้:** Frontend ต้องแยก Component, Service และ Model ให้ชัดเจนด้วย ยังเป็นงานที่พักไว้ ไม่ใช่คำสั่งให้เริ่มแก้โค้ดทันที
-
-### Frontend
-
-- ตรวจโครงสร้างจริงก่อน refactor โดยเฉพาะ `frontend/src/app/core/session.ts` ซึ่งปัจจุบันรวม types/models, session state และ API ของหลาย feature ไว้ด้วยกัน
-- Component รับผิดชอบ template, form state/validation, events และการแสดงผล ไม่รวม HTTP requests หรือกฎธุรกิจที่ใช้ร่วมกัน
-- แยก Service ตามหน้าที่ เช่น Auth/Session, Users, Roles และ Projects ให้แต่ละ service ดูแล API หรือ state ที่เกี่ยวข้องอย่างชัดเจน ไม่ย้ายทุกอย่างไป service ก้อนเดียว
-- แยก Model และ API request/response types ออกจาก service ไว้ใกล้ feature เจ้าของข้อมูล เช่น User, Project, Role, Membership, Session และ DTO ของ create/update/password หลีกเลี่ยงการประกาศซ้ำ
-- แยก Guard สำหรับการนำทางและสิทธิ์ออกจาก component โดย Backend ยังคงเป็นผู้บังคับสิทธิ์จริง
-- ไม่แยกไฟล์หรือเพิ่ม abstraction เพียงเพื่อให้มีหลายชั้น; form state ที่ใช้เฉพาะหน้าควรอยู่ใน component และ shared UI ไม่ควรรู้ business logic ของ feature
-- คงหน้าตา electric-violet, validation Username, ปุ่มแสดงรหัสผ่าน, error/loading states และพฤติกรรมเดิม รันทดสอบ UI/guards/services และ browser flows หลัง refactor
-- เขียนแผน Frontend ให้ชัดก่อนลงมือ และประสานสัญญา API กับ Backend โดยไม่เปลี่ยนขอบเขต Module1
-
-### Backend
-
-1. อ่านแผน backend-layers และตรวจ git status ก่อนแก้
-2. แยก Controller → Service → Repository ตาม Auth, Users, Roles, Projects พร้อม feature modules, typed DTO validation pipes และ authentication/admin guards
-3. main.ts เหลือ bootstrap; ย้าย app configuration/wiring ออกอย่างเหมาะสม ไม่มี AccessService ก้อนรวม
-4. Controller ดูแล HTTP/cookies; Service ไม่รับ Express Request/Response; SQL อยู่ใน Repository; Service กำหนด transaction boundary และส่ง PoolClient เดียวให้ Repository ที่ร่วม transaction
-5. รักษา endpoint, response/status/error messages, schema, cookie/session และพฤติกรรมเดิม ไม่เปลี่ยน ORM/เพิ่มโมดูลคลัง
-6. รักษาการล็อกและตรวจสิทธิ์ซ้ำใน transaction: password reset/login/change race, admin concurrent disable, throttle reservation ก่อน await
-7. รัน tests เดิม 11 รายการโดยไม่ลดความเข้มของ assertion, build, ตรวจ layer boundaries และ browser flows ด้วยฐานข้อมูลทดสอบแยก แล้ว review ก่อนส่ง GitHub
-
-## ข้อควรระวังใน workspace
-
-- `frontend/angular.json` มีการเปลี่ยนค่า CLI analytics ของผู้ใช้ค้างอยู่ อย่าแก้/คืนค่า/รวม commit โดยไม่ได้รับคำสั่ง
-- บัญชีและข้อมูลจริงอยู่ PostgreSQL Docker service `postgres`, Compose project `apo-wms`, host127.0.0.1 port5433, database/user `wms`, schema `public`
-- รหัสผ่านอยู่ `.env` และ `.local/first-login.md` ซึ่งถูก ignore ห้ามใส่ในเอกสารหรือ Git รหัส Admin ชั่วคราวอาจถูกผู้ใช้เปลี่ยนแล้ว
-- อย่า reset DB, password หรือปิด dev server ที่ผู้ใช้กำลังใช้งานโดยไม่จำเป็น
-- Node24.21.0 portable อยู่ `.tools/node-v24.21.0-win-x64`; `backend.cmd` เป็น npm wrapper ของ backend, `wms.cmd` ของ frontend
-- Backend tests ใช้ schema test_* แยกอัตโนมัติ; `e2e.cmd` ต้องหยุด API port3000 ก่อนจึงรันได้ อย่ารันชน API ที่ผู้ใช้ใช้อยู่
-- `.local/debug-real-admin.cjs` เป็น diagnostic ที่ใช้ API port3002 และ schema ชั่วคราว ผ่าน flow Login → เปลี่ยนรหัส → เปิดฟอร์ม → บันทึกผู้ใช้ โดยไม่แตะ public; เป็นไฟล์ local ไม่ commit
-
-## งานที่ทำเสร็จแล้วบน GitHub main
-
-- `b6831d2`: Module1 ใช้ Nest/Postgres จริง — auth, admin-created users, roles ต่อ project, permission, password change/reset, sessions
-- `1f372e2`: ปุ่มแสดง/ซ่อนรหัสผ่านทั้ง3ช่องในหน้าเปลี่ยนรหัสผ่าน
-- `3fe06be`: แก้ Username HTML pattern ให้เข้ากับ browser regex v flag, ข้อความเตือนภาษาไทยและ submit guard; รับอังกฤษ/ตัวเลข/จุด/underscore/hyphen 3–50 ตัว ชื่อแสดงใช้ไทยได้
-- ล่าสุด Frontend tests16/16 และ build ผ่าน; Backend baseline11/11 ผ่าน
-
-## เรื่องที่ยังหาสาเหตุไม่ได้
-
-ผู้ใช้แจ้งกดเพิ่มผู้ใช้งานแล้วหมุนเหมือนโหลดไม่เสร็จ ยังไม่ทราบว่าค้างตอนเปิดฟอร์มหรือกดบันทึก ถามแล้วแต่ยังไม่มีคำตอบ
-ลอง Edge ทั้ง mocked API สำหรับตรวจ UI และ API/Postgres จริงใน schema ทดสอบแล้ว เปิดฟอร์มและบันทึกผ่าน HTTP201 ไม่เกิดอาการค้าง จึงยังไม่ได้อ้างว่าแก้ spinner แล้ว
-
-## หลักการทำงานที่ผู้ใช้ให้ความสำคัญ
-
-ใช้ brainstorming และ karpathy-guidelines, UI ตาม electric-violet ที่รับแล้ว พัฒนาทีละ Module และให้ผู้ใช้ test ก่อนเริ่มโมดูลถัดไป
-มีการอนุญาตให้ส่งงานขึ้น https://github.com/ApoRaviz/ApoRaviz_WMS ไว้แล้ว แต่ขณะนี้คำสั่งล่าสุดคือพักงาน
+[ประวัติรับช่วงงานกันยายน–ตุลาคม 2026](archive/HANDOFF-2026-09-10.md) เก็บผลทดสอบและการตัดสินใจของระบบเดิมไว้สำหรับค้นย้อนหลัง

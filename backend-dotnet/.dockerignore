@@ -1,0 +1,12 @@
+**
+!global.json
+!Directory.Build.props
+!NuGet.Config
+!src/
+!src/Wms.Api/
+!src/Wms.Api/**
+**/bin
+**/obj
+**/*.local.json
+**/*.user
+**/.env*
