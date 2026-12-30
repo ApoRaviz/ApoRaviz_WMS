@@ -19,7 +19,7 @@
 
 - **ตรวจ 0.2** · [ลอง Login และเปลี่ยนรหัสด้วยบัญชีจำลอง](docs/qa/0.2-authentication-password.md) · [ตามโค้ดและอ่านบทเรียน](docs/learning/0.2-authentication-password/README.md)
 - **เรียนรู้ 0.1** · [เริ่มบทเรียนจาก Docker ถึง C# และวิธีดูเมื่อระบบมีปัญหา](docs/learning/0.1-foundation/README.md) · [เทียบสอง Volume ในภาพและไฟล์ที่สร้างบนเครื่อง](docs/0.1-docker-guide.md)
-- **พัฒนาหรือตรวจรับ** · [กฎวิศวกรรม](AGENTS.md) · [สถาปัตยกรรม](docs/ARCHITECTURE.md) · [คู่มือและผลทดสอบ 0.1](docs/qa/0.1-foundation.md) · [สัญญา API เดิม 24 จุด](docs/qa/0.1-api-contracts.md)
+- **พัฒนาหรือตรวจรับ** · [กฎวิศวกรรม](AGENTS.md) · [สถาปัตยกรรม](docs/ARCHITECTURE.md) · [เลือกชุดตรวจตามงาน](docs/HANDOFF.md#เลือกชุดตรวจตามงาน) · [สัญญา API เดิม 24 จุด](docs/qa/0.1-api-contracts.md)
 - **เทียบระบบเดิม** · [ทดสอบ Angular และ Playwright](frontend/README.md) · [บัญชีและสิทธิ์ NestJS](docs/MODULE1-TEST.md) · [พฤติกรรม Project Setup](docs/qa/2026-10-03-project-setup.md)
 - **ดูแลฐานเดิม** · [สำรอง กู้คืน และตรวจ migration 003](docs/qa/2026-10-03-internal-bigint-ids.md) การเริ่ม NestJS รัน migration อัตโนมัติ ตรวจฐานปลายทางก่อนเสมอ ฐานที่พอร์ต 5433 แยกจากชุดทดสอบ 0.1
 

@@ -41,7 +41,7 @@ Explain the work in plain Thai for a reader with no coding experience. Define te
 ## Backend
 
 - In .NET keep feature registration, typed HTTP endpoints, use cases and Npgsql/Dapper persistence separate. Use ASP.NET Core policies and resource checks for scoped actions when those modules migrate. Reuse the same connection and transaction for related writes and audits.
-- Use the stable .NET 10 SDK selected by `backend-dotnet/global.json`. Run the checks in `docs/qa/0.1-foundation.md`. Never run the legacy initializer against an unverified database. Keep one writer per data set and owner acceptance between modules.
+- Use the stable .NET 10 SDK selected by `backend-dotnet/global.json`. Never run the legacy initializer against an unverified database. Keep one writer per data set and owner acceptance between modules.
 - Apply the NestJS-specific conventions below to the existing reference backend during transition.
 
 - Organize by feature/domain (Auth, Users, Roles, Projects), with explicit module imports and exports.
@@ -74,6 +74,7 @@ Explain the work in plain Thai for a reader with no coding experience. Define te
 
 ## Required completion checks
 
+- Follow [QA selection](docs/HANDOFF.md#เลือกชุดตรวจตามงาน) for the checked-out version. Cover the applicable baseline, each changed module and affected existing flows. Keep the selection and evidence links in the handoff as modules evolve. Report checks run, results, omissions and reasons.
 - Review architecture as well as behavior: file responsibilities, dependency direction, DTO/model placement, SQL ownership, component/service separation and maintainability.
 - Run checks appropriate to the changed layers: type/build checks, meaningful unit/integration tests and browser flows. Add regression coverage for reproduced bugs; never weaken tests just to pass a refactor.
 - Check authorization, transaction/locking behavior, session revocation and error handling when those paths change.
