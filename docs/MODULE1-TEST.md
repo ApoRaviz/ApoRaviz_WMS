@@ -1,6 +1,26 @@
-# ทดสอบ Module 1 ร่วมกัน
+# คู่มือเทียบระบบเดิม · Module 1 บน Angular และ NestJS
 
-เปิด Docker Desktop, `docker compose up -d --wait`, Backend (`backend.cmd`) และ Angular (`wms.cmd`) แล้วเข้า http://localhost:4200
+ใช้กับบัญชีและข้อมูลสมมติในสภาพแวดล้อมทดสอบเดิมเท่านั้น การเปลี่ยนสิทธิ์ Operator มีผลต่อผู้ถือ Role นี้ทั้งหมด ดู [สถานะปัจจุบัน](HANDOFF.md) และ [วิธีตรวจ 0.1 บนฐานแยก](qa/0.1-foundation.md) ก่อนเลือกชุดทดสอบ
+
+## เตรียมระบบเดิมเฉพาะเครื่องทดสอบใหม่
+
+คำสั่งด้านล่างใช้ Compose ที่ราก repo ซึ่งอาจพบ volume `apo-wms` เดิมได้แม้เพิ่งโคลนโค้ด หากมีฐาน WMS หรือ `.env` เดิมอยู่ **อย่ารันชุดนี้** ให้ตรวจเป้าหมาย สำรอง และซ้อมกู้คืนตาม [คู่มือ migration 003](qa/2026-10-03-internal-bigint-ids.md) ก่อน การเปิด NestJS จะรัน migration อัตโนมัติ
+
+สำหรับเครื่องทดสอบว่างที่ยืนยันแล้วว่าแยกจากข้อมูลจริงและไม่มีบริการชนกัน ใช้ Node 24.21.0 พร้อม Windows launchers จากราก repo
+
+```powershell
+.\.tools\node-v24.21.0-win-x64\node.exe scripts/setup-local.mjs
+docker compose up -d --wait
+.\backend.cmd ci
+.\backend.cmd run build
+.\wms.cmd ci
+# Terminal 1
+.\backend.cmd
+# Terminal 2
+.\wms.cmd
+```
+
+เปิด http://localhost:4200/login ให้ตรงกับ `APP_ORIGIN` ตัวตั้งค่าไม่เขียนทับ `.env` เดิมและสร้างไฟล์บัญชีครั้งแรกเฉพาะเมื่อสร้าง `.env` ใหม่ เก็บไฟล์เหล่านี้ไว้นอก Git หากใช้ Node ของระบบให้ใช้ `node scripts/setup-local.mjs` ในราก และ `npm ci`, `npm run build`, `npm start` ในแต่ละโฟลเดอร์ตามลำดับเดียวกัน
 
 ## 1. บัญชี Administrator
 
@@ -26,7 +46,7 @@
 
 ในหน้าต่าง Admin เข้า สิทธิ์ตามบทบาท เอา `workspace.view` ของ Operator ออกแล้วบันทึก กลับหน้าต่างผู้ใช้และเปิด Squ อีกครั้ง ต้องเข้าพื้นที่ทำงานไม่ได้ ส่วน Apo ที่เป็น Manager ยังเข้าได้ จากนั้นคืน Permission ให้ Operator
 
-ขณะนี้มี Permission เฉพาะการดูพื้นที่ทำงาน เมื่อพัฒนาโมดูลคลังจริงจึงเพิ่มสิทธิ์ดูหน้า/สร้าง/แก้ไข/ยืนยันของแต่ละโมดูล บริษัท Administrator ดูแลบัญชีและ Role ทั้งบริษัท โดยไม่ขึ้นกับสิทธิ์ Project
+ในรุ่นอ้างอิงมี Permission เฉพาะการดูพื้นที่ทำงาน เมื่อพัฒนาโมดูลคลังจริงจึงเพิ่มสิทธิ์ดูหน้า/สร้าง/แก้ไข/ยืนยันของแต่ละโมดูล บริษัท Administrator ดูแลบัญชีและ Role ทั้งบริษัท โดยไม่ขึ้นกับสิทธิ์ Project
 
 ## 4. ดูแลบัญชี
 
@@ -40,21 +60,16 @@
 
 ทดลองทั้ง Desktop และจอกว้าง 360px ตรวจว่ากดปุ่มและกรอกฟอร์มได้ ไม่มีการเลื่อนแนวนอน ลองใช้ Tab และลิงก์ข้ามไปเนื้อหาหลัก
 
-## ขอบเขตที่จบใน Module นี้
+## ขอบเขตของผลเดิม
 
-ระบบบัญชีและสิทธิ์ใช้ PostgreSQL จริง ไม่มี public signup, อีเมล reset, จัดการ Project หรือหน้ารับเข้า/จ่ายสินค้า ยังใช้เซิร์ฟเวอร์พัฒนาที่เครื่องนี้ การติดตั้ง production และ HTTPS เป็นงาน deployment แยกต่างหาก
+รอบนี้ครอบคลุมบัญชีและสิทธิ์ การจัดการ Project เพิ่มในรอบ [Project Setup](qa/2026-10-03-project-setup.md) ภายหลัง ดู [วิธีทดสอบผ่านเบราว์เซอร์](../frontend/README.md) สำหรับข้อกำหนดฐานแยกและพอร์ต
 
-## การดูแลข้อมูล local
-
-`docker compose stop` หยุดฐานข้อมูลโดยเก็บข้อมูลไว้ และ `docker compose up -d --wait` เปิดกลับ ห้ามใช้ `docker compose down -v` ถ้าต้องการเก็บข้อมูล เพราะจะลบ volume
-บัญชีที่สร้างผ่าน UI เป็นข้อมูลจริงใน local DB ทดสอบอัตโนมัติใช้ schema แยกและไม่เปลี่ยนบัญชีของคุณ
-
-## ผลตรวจสอบก่อนส่งให้ลอง
+## ผลย้อนหลังของ Module 1
 
 ผ่าน Backend integration 11 tests, Frontend 15 tests และ Edge end-to-end 8 flows พร้อม build ทั้งสองส่วน ตรวจหน้าจอ Desktop/360px และแก้ผล code review แล้ว
 Browser tests ครอบคลุมบัญชีจริง Role ต่อ Project การบังคับเปลี่ยนรหัสผ่าน การปิดบัญชี สร้าง/แก้ไข/รีเซ็ตผ่าน UI และออกจากระบบล้มเหลวแล้วลองใหม่
 
-## หมายเหตุสำหรับพัฒนาต่อ
+## ข้อสังเกตของ NestJS รุ่นอ้างอิง
 
 Login throttling อยู่ใน API process เดียว เหมาะกับการรันหนึ่ง instance ในขอบเขตนี้ ถ้าเพิ่มหลาย instance ให้ย้าย counter ไป shared storage
 Backend ใช้ Multer 2.4.0 override เพื่อแก้ dependency ที่ Nest pin ไว้ ตรวจทบทวน override เมื่ออัปเดต Nest; ไม่ได้เปิด upload route ใน Module 1

@@ -18,18 +18,9 @@ Branch: `feat/project-setup`; implementation starts at `61943c3`, based on `a181
 - Inspected desktop (1440px) and mobile (360px) screenshots: readable sections, responsive forms, no horizontal document overflow. Native dialogs handle Escape and focus containment. Screenshots/trace files remain local under `frontend/test-results/`.
 - Required-field test initially failed because Angular's default `novalidate` suppressed feedback; Project creation/reference forms now use native browser validation. Setup form also calls `reportValidity()` before a save.
 
-## Migration and local testing
+## Migration 002 at the time of this test
 
-Backend startup applies `002_project_setup.sql` once, in a transaction. Rebuild/restart backend to load the new endpoints and migration; no reset or password change is needed.
-
-From repository root:
-
-```powershell
-.\backend.cmd run build
-.\backend.cmd start
-```
-
-Or from `backend/`, run `npm run build` then `npm start`. Frontend remains `npm start` in `frontend/` (or `.\wms.cmd start` from repository root).
+The tested release applied `002_project_setup.sql` on startup. Current NestJS startup also includes migration 003. Follow the [migration and recovery runbook](2026-10-03-internal-bigint-ids.md) before using an existing database. For the isolated .NET and NestJS comparison, use the [0.1 runbook](0.1-foundation.md).
 
 Existing Project IDs, memberships, accounts and active status are retained. Client labels become linked central Client records. Physical warehouses are not fabricated: prepare them in the reference-data page, then select allowed/default warehouses and an active Manager. New Projects begin as drafts. Existing active Projects remain usable while being configured.
 

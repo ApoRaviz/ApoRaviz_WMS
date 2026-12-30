@@ -1,71 +1,35 @@
-# Apo WMS
+# ApoRaviz WMS
 
-ระบบจัดการคลังสำหรับบริษัทขนาดเล็ก รองรับหลาย Client/Project
+ระบบจัดการคลังสินค้าหลายลูกค้าและหลาย Project พัฒนาใน Git repository เดียว เปิดโฟลเดอร์นี้ใน VS Code เพื่อทำงานกับ Angular และ C#
 
-**Module 1:** Login/Logout, เปลี่ยนรหัสผ่าน, Administrator จัดการบัญชี, Role แยกตาม Project และ Permission ที่ตรวจโดย Backend
-Project เริ่มต้น: Apo, Squ, Mdr — ยังไม่รวมงานรับเข้า/จัดเก็บ/หยิบ/จ่ายสินค้า
+**เริ่มที่ [สถานะปัจจุบันและข้อความส่งต่อ](docs/HANDOFF.md)** ดูเงื่อนไขเริ่มงานและผลตรวจรับล่าสุดก่อนใช้คำสั่งใด ๆ ใช้หนึ่งแชทพัฒนาและหนึ่งรอบตรวจรับทางเทคนิคต่อโมดูล คุยเรื่องข้ามโมดูลในแชทภาพรวม ก่อนปิดงานให้ [ตรวจความรู้](AGENTS.md#กฎร่วมของ-aporaviz) และส่งลิงก์บทที่เกี่ยวข้องในห้องเดิม งดเปิดห้องเรียนใหม่
 
-## Stack
+## โครงสร้างระหว่างย้าย Backend
 
-Angular 22 + TypeScript + Tailwind CSS, Node.js 24.21.0 LTS, NestJS REST API และ PostgreSQL 18 ใน Docker
+| ส่วน | หน้าที่ | พอร์ตในเครื่อง |
+| --- | --- | --- |
+| [frontend/](frontend/README.md) | Angular 22 + Tailwind CSS 4 เรียก API เดิมผ่าน proxy | 4200 |
+| [backend/](backend/) | NestJS ระบบอ้างอิงสำหรับ Login, Users, Roles, Project และ Project Setup | 3000 |
+| [backend-dotnet/](backend-dotnet/) | ASP.NET Core 10 แยกจากระบบเดิม มี Health, Login และเปลี่ยนรหัสผ่าน | 5081 |
+| [ฐานทดสอบ .NET](backend-dotnet/compose.yaml) | PostgreSQL 18 ใน Compose `apo-wms-foundation` | 55433 |
 
-## เริ่มใช้งาน
+เก็บ NestJS จนผ่านการเปรียบเทียบและตรวจรับ 0.7 ให้มีผู้เขียนข้อมูลเพียงระบบเดียวต่อชุดข้อมูล คง Angular ต่อ NestJS เพราะ .NET ยังไม่มี `me`, Logout และ API งานอื่น
 
-เปิด Docker Desktop และใช้ Node 24.21.0 (Windows launcher ใช้ `.tools/node-v24.21.0-win-x64/`):
+## อ่านตามงาน
 
-```powershell
-.\.tools\node-v24.21.0-win-x64\node.exe scripts/setup-local.mjs
-docker compose up -d --wait
-.\backend.cmd ci
-.\backend.cmd run build
-.\wms.cmd ci
-# Terminal 1
-.\backend.cmd
-# Terminal 2
-.\wms.cmd
-```
+- **ตรวจ 0.2** · [ลอง Login และเปลี่ยนรหัสด้วยบัญชีจำลอง](docs/qa/0.2-authentication-password.md) · [ตามโค้ดและอ่านบทเรียน](docs/learning/0.2-authentication-password/README.md)
+- **เรียนรู้ 0.1** · [เริ่มบทเรียนจาก Docker ถึง C# และวิธีดูเมื่อระบบมีปัญหา](docs/learning/0.1-foundation/README.md) · [เทียบสอง Volume ในภาพและไฟล์ที่สร้างบนเครื่อง](docs/0.1-docker-guide.md)
+- **พัฒนาหรือตรวจรับ** · [กฎวิศวกรรม](AGENTS.md) · [สถาปัตยกรรม](docs/ARCHITECTURE.md) · [คู่มือและผลทดสอบ 0.1](docs/qa/0.1-foundation.md) · [สัญญา API เดิม 24 จุด](docs/qa/0.1-api-contracts.md)
+- **เทียบระบบเดิม** · [ทดสอบ Angular และ Playwright](frontend/README.md) · [บัญชีและสิทธิ์ NestJS](docs/MODULE1-TEST.md) · [พฤติกรรม Project Setup](docs/qa/2026-10-03-project-setup.md)
+- **ดูแลฐานเดิม** · [สำรอง กู้คืน และตรวจ migration 003](docs/qa/2026-10-03-internal-bigint-ids.md) การเริ่ม NestJS รัน migration อัตโนมัติ ตรวจฐานปลายทางก่อนเสมอ ฐานที่พอร์ต 5433 แยกจากชุดทดสอบ 0.1
 
-เปิด http://localhost:4200/login บัญชีเริ่มต้นอยู่ใน `.local/first-login.md` และต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก
-ใช้ `localhost` ให้ตรงกับ `APP_ORIGIN` ใน `.env` ไม่มีบัญชี demo หรือสมัครสมาชิกสาธารณะ
-สคริปต์ setup ไม่เขียนทับ `.env` เดิมและ Backend ไม่รีเซ็ตรหัสผ่าน Admin เมื่อ restart
+ใช้ `backend-dotnet.cmd` สำหรับ .NET และ `backend.cmd` สำหรับ NestJS คำสั่ง Windows ของ Node ใช้ Node 24.21.0 ใน `.tools/` หรือเลือก Node ของระบบแล้วใช้คำสั่งในโฟลเดอร์ที่เกี่ยวข้อง เก็บ `.env`, `.local/` และ `.tools/` นอก Git
 
-หากใช้ Node ที่ติดตั้งในระบบ ให้รัน `node scripts/setup-local.mjs` และ `npm ci`, `npm run build`, `npm start` ภายใน backend/frontend ตามลำดับ
-`.tools/`, `.env`, `.local/` ไม่ขึ้น Git; ใช้ `.env.example` เป็นคู่มือ ตั้งค่า URL/รหัสผ่านให้ตรงกันหากตั้งเอง
+## เอกสารย้อนหลัง
 
-## ตรวจสอบ
+“Module 1” ในเอกสารกันยายน–ตุลาคม 2026 หมายถึงระบบบัญชีและสิทธิ์เดิม เลขโมดูลระหว่างย้าย Backend เริ่มที่ 0.1 และแยกจากระยะ 1 ของ Project และ Subproject ให้ยึดแผนที่ลิงก์ใน [HANDOFF](docs/HANDOFF.md) สำหรับงานที่จะทำต่อ
 
-```powershell
-.\backend.cmd test
-.\backend.cmd run build
-.\wms.cmd run test:ci
-.\wms.cmd run build
-.\.tools\node-v24.21.0-win-x64\node.exe scripts/check-layers.mjs --frontend
-# เปิด Angular ที่ localhost:4200 และหยุด API port 3000 ก่อน
-# ต้องมี Microsoft Edge; runner เปิด API ทดสอบให้เอง
-.\e2e.cmd
-```
+- [โจทย์ MVP เดิม](docs/Prompt%20%E2%80%94%20WMS%20MVP%20for%20Small%20Warehouse.md) · [ต้นแบบ Login](docs/PROTOTYPE-REVIEW.md) · [ต้นแบบ Inbound](docs/prototypes/inbound/README.md)
+- [แบบเดิม](docs/superpowers/specs/) · [แผนงานเดิม](docs/superpowers/plans/) · [บันทึกส่งต่องานเดิม](docs/archive/HANDOFF-2026-09-10.md)
 
-Backend tests และ browser tests ใช้ schema ชั่วคราวที่ขึ้นต้น `test_` และลบเมื่อจบ ไม่แก้ข้อมูลใช้งานใน public schema
-หลัง browser tests ให้เปิด `.\backend.cmd` อีกครั้งสำหรับลองด้วยตนเอง
-อ่านขั้นตอนใน [คู่มือทดสอบ Module 1](docs/MODULE1-TEST.md)
-
-## เอกสาร
-
-- [โครงสร้าง Backend/Frontend และขอบเขตหน้าที่](docs/ARCHITECTURE.md)
-- [Requirement](docs/Prompt%20%E2%80%94%20WMS%20MVP%20for%20Small%20Warehouse.md)
-- [แบบ Module 1](docs/superpowers/specs/2026-09-14-module1-access-design.md)
-- [แผน Module 1](docs/superpowers/plans/2026-09-14-module1-access.md)
-- [ประวัติต้นแบบ UI](docs/PROTOTYPE-REVIEW.md)
-
-พัฒนาทีละ Module และหยุดให้เจ้าของงาน Review ก่อนเริ่ม Module ถัดไป
-`exp/` เป็น source อ้างอิงเดิม ไม่รวมใน repository นี้
-
-## UI design skill
-
-ติดตั้งเฉพาะโปรเจกต์จาก [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill):
-
-```sh
-npx ui-ux-pro-max-cli init --ai codex
-```
-
-`.agents/` เป็นเครื่องมือ local ไม่ commit รวมกับ source แอป
+`exp/` เป็นแหล่งอ้างอิงนอก repository นี้ เครื่องมือ UI เช่น [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) อยู่ใน `.agents/` เฉพาะเครื่อง การเพิ่มสกิลต้องได้รับคำสั่งจากเจ้าของก่อน

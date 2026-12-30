@@ -1,0 +1,30 @@
+name: apo-wms-foundation
+services:
+  foundation-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: apo_foundation_test
+      POSTGRES_USER: foundation
+      POSTGRES_PASSWORD: ${FOUNDATION_DB_PASSWORD:?Generate .local/foundation.env first}
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - foundation_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "foundation", "-d", "apo_foundation_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  api:
+    build: .
+    depends_on:
+      foundation-db:
+        condition: service_healthy
+    environment:
+      Foundation__Compose: "true"
+      FOUNDATION_DB_PASSWORD: ${FOUNDATION_DB_PASSWORD:?Generate .local/foundation.env first}
+      URLS: http://0.0.0.0:8080
+    ports:
+      - "127.0.0.1:5081:8080"
+volumes:
+  foundation_data:

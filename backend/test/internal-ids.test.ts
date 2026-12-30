@@ -56,7 +56,7 @@ async function legacyFixture() {
     "INSERT INTO project_warehouses VALUES ('apo','old-warehouse',true,true,false),('squ','old-warehouse',true,false,true)",
   );
   await db.query(
-    "UPDATE projects SET updated_by='legacy-user',version=7,first_transaction_at='2026-09-01' WHERE id='apo'",
+    "UPDATE projects SET updated_by='legacy-user',version=7,first_transaction_at='2026-09-01T00:00:00Z' WHERE id='apo'",
   );
   await db.query(
     "INSERT INTO project_audit(project_id,actor_id,actor_name,section,before_value,after_value) VALUES ('apo','legacy-user','Legacy user','warehouses','{}','{\"warehouseIds\":[\"old-warehouse\"]}')",

@@ -1,8 +1,19 @@
 # WMS architecture
 
-Module 1 provides authentication, company administration and project access. Project Setup adds versioned configuration and shared warehouse references; operational warehouse workflows remain separate.
+Read the [current handoff](HANDOFF.md) for module status. The legacy Module 1 covers authentication, company administration and project access. Project Setup adds versioned configuration and shared warehouse references. Operational warehouse workflows remain separate.
 
-## Backend
+## ASP.NET Core 10 foundation
+
+The existing Angular client still points at NestJS. The modular monolith in `backend-dotnet/` has an independent solution, dependency locks, process, Compose project and database. It serves Health, Login and self-service password change. The API never initializes schemas or bootstraps users.
+
+- `src/Wms.Api/Program.cs` wires middleware and feature registration. `Infrastructure/` owns the dedicated Npgsql pool, structured HTTP errors, write-request checks and OpenTelemetry. The database connection is limited to the foundation test target.
+- `Health/` maps probes, registers their rate policies and translates PostgreSQL availability into health results. Only `HealthRepository` issues SQL via Dapper. Legacy health and readiness have independent per-process quotas. Liveness does not query PostgreSQL.
+- `Auth/AuthModule.cs` registers Identity Core with a read-only Dapper user store and the existing scrypt format. Login reserves a slot per IP and normalized username before looking up a user. A process-wide semaphore limits concurrent scrypt operations. No automatic rehash occurs while NestJS must still read new passwords.
+- `Login` and `ChangePassword` own transaction boundaries. Both verify credentials outside the transaction, then lock and revalidate the account. Password change also locks the session and checks expiry before updating the password, revoking all sessions and issuing one replacement. `Auth/Persistence/` owns SQL. The session handler authenticates protected endpoints and the default policy enforces the temporary password gate. Only the password endpoint currently opts into the signed-in-only policy.
+- `AuthEndpoints` schedules the cookie after commit, then loads accessible projects. A project query failure can return 503 with a valid new cookie. The [0.2 verification guide](qa/0.2-authentication-password.md) describes isolated fixtures, error cases and rollback. Session management and admin reset endpoints remain with NestJS.
+- Keep the [24 legacy routes](qa/0.1-api-contracts.md) as the comparison set. The [0.1 runbook](qa/0.1-foundation.md) covers the release gates and isolated verification. Retire NestJS after the 0.7 cutover and recovery checks with owner acceptance.
+
+## NestJS reference backend
 
 - `main.ts` bootstraps the server and retains the test-compatible `createApp` export. `app.ts` configures the `/api` prefix, mutation header/origin checks and application/database shutdown. `app.module.ts` assembles features.
 - `auth`, `users`, `roles`, `projects` own their controllers, services, repositories and module wiring. Controllers handle HTTP and cookies; services receive typed values and own workflows/transactions; repositories own parameterized queries.
@@ -15,7 +26,7 @@ Module 1 provides authentication, company administration and project access. Pro
 
 ### Entity identity and relational storage
 
-Users, Projects, Clients and Warehouses use database-generated bigint identity primary keys. Their ten entity foreign keys use bigint, with indexes for both composite-link directions and reference/revocation queries. Each entity retains a unique text `public_id`: existing IDs remain unchanged and new ones are generated as UUIDv7 by PostgreSQL 18. Business codes remain separate. Role/permission natural keys and session token hashes are unchanged.
+After migration 003, Users, Projects, Clients and Warehouses use database-generated bigint identity primary keys. Verify the schema version of each existing database before running this code. Their ten entity foreign keys use bigint, with indexes for both composite-link directions and reference/revocation queries. Each entity retains a unique text `public_id`: existing IDs remain unchanged and new ones are generated as UUIDv7 by PostgreSQL 18. Business codes remain separate. Role/permission natural keys and session token hashes are unchanged.
 
 Repositories accept public IDs, resolve numeric keys within SQL, join on numeric columns and explicitly project `public_id AS id` into API-facing models. Any internal bigint returned by PostgreSQL remains a string; never convert it to JavaScript Number. Audit snapshots keep public identifiers, while audit relational columns use bigint. This adds a public-ID lookup index but reduces repeated key width in relations without breaking API URLs, sessions or memberships.
 
@@ -46,16 +57,7 @@ The existing restore coalescing, storage cleanup, pending/error behavior, failed
 
 ## Verification
 
-```powershell
-.\backend.cmd test
-.\backend.cmd run build
-.\wms.cmd run test:ci
-.\wms.cmd run build
-.\.tools\node-v24.21.0-win-x64\node.exe scripts/check-layers.mjs --frontend
-.\e2e.cmd
-```
-
-The source-boundary script detects common layer violations; it supplements architectural review and does not prove all dependency rules. Backend tests use temporary schemas. Browser tests require Angular on localhost:4200 and an unused API port 3000, and create/clean an isolated schema with ephemeral accounts. Never stop a user's running API just to run browser tests.
+Use the [0.1 runbook](qa/0.1-foundation.md) for .NET and the isolated NestJS comparison suite. The [Angular guide](../frontend/README.md) covers build, tests, layer checks and the Playwright runner's database and port requirements. Review dependency direction and transaction boundaries alongside test results.
 
 Migration 002 adds Project Setup and backfills central Client references. Migration 003 converts internal keys while preserving public identities and credentials. Before restarting this release against an existing database, stop old writers and verify a backup/restore using the [current migration runbook](qa/2026-10-03-internal-bigint-ids.md). New Projects are drafts; existing Projects remain active. See [Project Setup QA](qa/2026-10-03-project-setup.md) for feature behavior.
 

@@ -93,7 +93,7 @@ export class SetupRepository {
   async history(id: string, c: PoolClient): Promise<SetupAudit[]> {
     return (
       await c.query<SetupAudit>(
-        'SELECT id::text,section,actor_name "actorName",created_at "createdAt",before_value "before",after_value "after" FROM project_audit WHERE project_id=(SELECT id FROM projects WHERE public_id=$1) ORDER BY id DESC',
+        'SELECT id::text,section,actor_name "actorName",created_at "createdAt",before_value "before",after_value "after" FROM project_audit WHERE project_id=(SELECT id FROM projects WHERE public_id=$1) ORDER BY project_audit.id DESC',
         [id],
       )
     ).rows;
